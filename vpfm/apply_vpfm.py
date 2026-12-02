@@ -64,7 +64,10 @@ shutil.copy2(HERE / 'rust/vpfm_windows.rs', root / 'app/src-tauri/src/vpfm_windo
 
 
 def mainrs(s):
-    s = sub1(r'\nmod zh_update;\n', '\nmod vpfm_update;\nmod vpfm_windows;\n', s, what='mod zh_update') if 'mod zh_update;' in s else ('mod vpfm_update;\nmod vpfm_windows;\n' + s if 'mod vpfm_update;' not in s else s)
+    if 'mod zh_update;' in s:
+        s = sub1(r'\nmod zh_update;\n', '\nmod vpfm_update;\nmod vpfm_windows;\n', s, what='mod zh_update')
+    elif 'mod vpfm_update;' not in s:
+        s = sub1(r'(\nmod dialog_text;\n)', r'\1mod vpfm_update;\nmod vpfm_windows;\n', s, what='mod dialog_text')
     s, n = re.subn(r'\bzh_update::', 'vpfm_update::', s)
     if n != 3:
         print(f'[vpfm] warn: zh_update:: count={n}')
