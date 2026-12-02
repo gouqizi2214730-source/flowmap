@@ -302,7 +302,7 @@ pub fn spawn(app: AppHandle, port: u16) {
         // 等内置服务器能访问了再恢复上次开着的模块窗口
         let restore: Vec<String> = with_state(|s| s.mods.iter().filter(|(_, v)| v.open).map(|(k, _)| k.clone()).collect());
         if !restore.is_empty() {
-            let healthy = crate::wait_for_health(port, Duration::from_secs(90));
+            let healthy = wait_for_health(port, Duration::from_secs(90));
             if healthy {
                 std::thread::sleep(Duration::from_millis(800));
             }
@@ -369,4 +369,16 @@ pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
         }
         _ => {}
     }
+}
+
+
+fn wait_for_health(port: u16, timeout: Duration) -> bool {
+    let deadline = std::time::Instant::now() + timeout;
+    while std::time::Instant::now() < deadline {
+        if crate::sidecar::health_ok(port, "") {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    false
 }
