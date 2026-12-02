@@ -120,12 +120,16 @@ edit('app/src-tauri/capabilities/default.json', caps)
 
 
 def mainrs(s):
-    s = sub1(r'(\nuse tauri::\{Manager, WebviewUrl, WebviewWindowBuilder\};\n)', r'\1\nmod zh_update;\n', s, what='use tauri')
+    s = sub1(r'(\nuse tauri::\{[^}]+\};\n)', r'\1\nmod zh_update;\n', s, what='use tauri')
     s = sub1(r'(fn main\(\) \{\n\s*tauri::Builder::default\(\)\n)',
              r'\1        .plugin(tauri_plugin_dialog::init())\n        .menu(|h| zh_update::build_menu(h))\n        .on_menu_event(|app, ev| zh_update::on_menu(app, ev.id().as_ref()))\n',
              s, what='Builder::default')
-    s = sub1(r'(\n(\s*)spawn_sidecar_monitor\(handle, port\);)',
-             r'\n\2zh_update::spawn(handle.clone());\1', s, what='spawn_sidecar_monitor')
+    if 'spawn_sidecar_monitor(handle, port);' in s:
+        s = sub1(r'(\n(\s*)spawn_sidecar_monitor\(handle, port\);)',
+                 r'\n\2zh_update::spawn(handle.clone());\1', s, what='spawn_sidecar_monitor')
+    else:
+        s = sub1(r'(\n(\s*)open_main_window\([^;]+;)',
+                 r'\1\n\2zh_update::spawn(handle.clone());', s, what='open_main_window')
     # 原生错误弹窗的中文化（找不到也不影响功能）
     for en, zh in [
         ('"FlowMap is already running.\\n\\nClose the other FlowMap window first. If none is visible, a stuck FlowMap process may still be running — quit it from the task manager."',
