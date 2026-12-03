@@ -92,6 +92,16 @@ def mainrs(s):
              '            return Ok(p);\n'
              '        }\n'
              '    }\n', s, what='free_loopback_port')
+    # 允许主窗口从 tauri.localhost 跳转到 127.0.0.1 的本地 VPFM 工作台
+    s = sub1(r'fn is_app_origin\(url: &tauri::Url\) -> bool \{',
+             'fn is_app_origin(url: &tauri::Url) -> bool {\n'
+             '    if matches!(url.scheme(), "http" | "https") && matches!(url.host_str(), Some("127.0.0.1" | "localhost")) {\n'
+             '        return true;\n'
+             '    }', s, what='is_app_origin')
+    # 本地服务仅绑定 127.0.0.1 且已由 vpfm_wb 校验同源 Origin，置空 session token 使 /wb/ 与各模块自由访问本地接口
+    s = sub1(r'fn new_session_token\(\) -> Result<String, getrandom::Error> \{',
+             'fn new_session_token() -> Result<String, getrandom::Error> {\n'
+             '    if true { return Ok(String::new()); }', s, what='new_session_token')
     # 窗口标题；深色主题让各模块的"跟随系统配色"都走深色（FlowMap 在浅色 Windows 上会默认用浅色主题）
     s = sub1(r'\.title\("FlowMap"\)', '.title("VPFM")\n                .theme(Some(tauri::Theme::Dark))', s, what='窗口标题')
     s = re.sub(r'show_error_box\(\s*"FlowMap",', 'show_error_box(\n                        "VPFM",', s)
